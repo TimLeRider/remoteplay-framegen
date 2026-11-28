@@ -19,8 +19,8 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("PS Smooth")
-        self.geometry("540x900")
-        self.minsize(540, 860)
+        self.geometry("540x960")
+        self.minsize(540, 900)
         self.configure(fg_color=T.BG)
 
         self.cfg = Config()
@@ -240,7 +240,7 @@ class App(ctk.CTk):
             self.info_lbl.configure(
                 text=f"{msg['capture']} · {msg['res']} · sortie {msg['hz']:.0f} Hz\n"
                      f"Vecteurs fiables {msg['reliable']:.0f} % · mouvement ≈ {msg['motion']:.0f} px/image · "
-                     f"doublons ignorés {msg['dups']:.0f}/s")
+                     f"captures brutes {msg['raw']:.0f}/s · doublons ignorés {msg['dups']:.0f}/s")
         elif kind == "log":
             self.info_lbl.configure(text=msg["msg"])
         elif kind == "error":

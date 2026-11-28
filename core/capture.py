@@ -10,7 +10,7 @@ import numpy as np
 
 from . import winutils
 
-DUP_TOL = 0.7   # écart moyen (sur 255) sous lequel deux images sont considérées identiques
+DUP_TOL = 0.25  # écart moyen (sur 255) sous lequel deux images sont considérées identiques
 
 
 class WindowCapture:
@@ -20,6 +20,7 @@ class WindowCapture:
         self.status = "Recherche de la fenêtre…"
         self.monitor_rect = None       # (l, t, r, b) du moniteur de la fenêtre cible
         self.dups = 0                  # images en double ignorées (diagnostic)
+        self.raw = 0                   # nouvelles images brutes reçues de DXGI (diagnostic)
         self._lock = threading.Lock()
         self._frame, self._seq, self._ts = None, 0, 0.0
         self._stop = threading.Event()
@@ -88,13 +89,15 @@ class WindowCapture:
                 time.sleep(0.0005)
                 continue
             ts = time.perf_counter()
+            self.raw += 1
             # Écarte les images « en double » : bureau modifié ailleurs, ou flux Remote Play à 60 Hz
             # qui répète l'image 30 FPS (réencodée => jamais strictement identique, d'où une tolérance).
             small = frame[::8, ::8, :3].astype(np.int16)
-            if sig is not None and small.shape == sig.shape and np.abs(small - sig).mean() < DUP_TOL:
+            dup = sig is not None and small.shape == sig.shape and np.abs(small - sig).mean() < DUP_TOL
+            sig = small                       # comparaison avec l'image CAPTURÉE précédente
+            if dup:
                 self.dups += 1
                 continue
-            sig = small
             frame = np.ascontiguousarray(np.array(frame))   # copie : le tampon dxcam est réutilisé
             if frame.shape[2] == 3:                          # sécurité : force 4 canaux (BGRA)
                 frame = np.dstack([frame, np.full(frame.shape[:2] + (1,), 255, np.uint8)])

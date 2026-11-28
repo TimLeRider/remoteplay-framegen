@@ -57,7 +57,8 @@ def _run(cfg, cmd_q, stat_q):
         renderer.set_target_fps(int(cfg["target_fps"]))
 
         last_seq, shown, received, t_stat, running = 0, 0, 0, time.perf_counter(), True
-        last_dups = 0
+        last_dups = last_raw = 0
+        target, next_t = int(cfg["target_fps"]), 0.0
         while running and not renderer.should_close():
             renderer.poll()
             for cmd in _drain(cmd_q):
@@ -66,23 +67,33 @@ def _run(cfg, cmd_q, stat_q):
                 elif cmd[0] == "config":
                     cfg = cmd[1]
                     proc.configure(cfg)
-                    renderer.set_target_fps(int(cfg["target_fps"]))
+                    target = int(cfg["target_fps"])
+                    renderer.set_target_fps(target)
             seq, ts, frame = cap.latest()
             if frame is not None and seq != last_seq:
                 last_seq = seq
                 proc.push(frame, ts)
                 received += 1
             now = time.perf_counter()
-            if renderer.present(proc, now):
-                shown += 1
+            # Limiteur logiciel : fenêtré, ou si l'écran est plus rapide que la cible
+            limit = (not renderer.fullscreen) or renderer.effective_hz > target * 1.2
+            if not limit or now >= next_t:
+                if renderer.present(proc, now):
+                    shown += 1
+                next_t += 1.0 / target
+                if now - next_t > 2.0 / target:
+                    next_t = now
+            else:
+                time.sleep(0.0005)
             if now - t_stat >= 0.5:
                 dt = now - t_stat
                 stat_q.put({"type": "stats", "fps": shown / dt, "src_fps": received / dt,
                             "latency": proc.latency_ms + 0.5 * 1000.0 / max(1.0, renderer.effective_hz),
                             "hz": renderer.effective_hz, "res": f"{proc.w}x{proc.h}",
                             "capture": cap.status, "reliable": proc.reliable,
-                            "motion": proc.motion_px, "dups": (cap.dups - last_dups) / dt})
-                last_dups = cap.dups
+                            "motion": proc.motion_px, "dups": (cap.dups - last_dups) / dt,
+                            "raw": (cap.raw - last_raw) / dt})
+                last_dups, last_raw = cap.dups, cap.raw
                 shown, received, t_stat = 0, 0, now
     finally:
         cap.stop()

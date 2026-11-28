@@ -54,9 +54,9 @@ class Renderer:
             raise RuntimeError("Création de la fenêtre OpenGL impossible (pilote NVIDIA à jour ?)")
         if self.fullscreen:
             glfw.set_window_pos(self.win, mx, my)
-            # Opacité 99,6 % : imperceptible, mais empêche Windows de considérer Remote Play
-            # comme « totalement masqué » (certaines applis suspendent alors leur rendu).
-            glfw.set_window_opacity(self.win, 0.996)
+        # Opacité 99,6 % : imperceptible, mais empêche Windows de considérer Remote Play
+        # comme « totalement masqué » (certaines applis suspendent alors leur rendu).
+        glfw.set_window_opacity(self.win, 0.996)
         glfw.make_context_current(self.win)
         glfw.set_key_callback(self.win, self._on_key)
         self.ctx = moderngl.create_context()
@@ -69,7 +69,8 @@ class Renderer:
 
     def set_target_fps(self, fps: int):
         """Cadence = fréquence écran / n (n entier) : pas de judder, V-Sync actif."""
-        n = max(1, round(self.refresh / max(1, fps)))
+        # Fenêtré : DWM ignore les intervalles > 1, la cadence est alors limitée par le moteur.
+        n = max(1, round(self.refresh / max(1, fps))) if self.fullscreen else 1
         glfw.swap_interval(n)
         self.effective_hz = self.refresh / n
 
