@@ -1,0 +1,8 @@
+customtkinter>=5.2.2
+pillow>=10.0
+numpy>=1.26
+moderngl>=5.10
+glfw>=2.7
+dxcam>=0.0.5
+opencv-python-headless>=4.8   # requis par certaines versions de dxcam (retire la ligne si inutile)
+nvidia-ml-py>=12.535
