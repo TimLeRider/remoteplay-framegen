@@ -237,7 +237,10 @@ class App(ctk.CTk):
             lat = msg["latency"]
             color = T.ACCENT if lat < 20 else (T.ORANGE if lat < 45 else T.RED_H)
             self.m_lat.configure(text=f"~{lat:.0f} ms", text_color=color)
-            self.info_lbl.configure(text=f"{msg['capture']} · {msg['res']} · sortie {msg['hz']:.0f} Hz")
+            self.info_lbl.configure(
+                text=f"{msg['capture']} · {msg['res']} · sortie {msg['hz']:.0f} Hz\n"
+                     f"Vecteurs fiables {msg['reliable']:.0f} % · mouvement ≈ {msg['motion']:.0f} px/image · "
+                     f"doublons ignorés {msg['dups']:.0f}/s")
         elif kind == "log":
             self.info_lbl.configure(text=msg["msg"])
         elif kind == "error":

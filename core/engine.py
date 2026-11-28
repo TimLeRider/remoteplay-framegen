@@ -57,6 +57,7 @@ def _run(cfg, cmd_q, stat_q):
         renderer.set_target_fps(int(cfg["target_fps"]))
 
         last_seq, shown, received, t_stat, running = 0, 0, 0, time.perf_counter(), True
+        last_dups = 0
         while running and not renderer.should_close():
             renderer.poll()
             for cmd in _drain(cmd_q):
@@ -79,7 +80,9 @@ def _run(cfg, cmd_q, stat_q):
                 stat_q.put({"type": "stats", "fps": shown / dt, "src_fps": received / dt,
                             "latency": proc.latency_ms + 0.5 * 1000.0 / max(1.0, renderer.effective_hz),
                             "hz": renderer.effective_hz, "res": f"{proc.w}x{proc.h}",
-                            "capture": cap.status})
+                            "capture": cap.status, "reliable": proc.reliable,
+                            "motion": proc.motion_px, "dups": (cap.dups - last_dups) / dt})
+                last_dups = cap.dups
                 shown, received, t_stat = 0, 0, now
     finally:
         cap.stop()
